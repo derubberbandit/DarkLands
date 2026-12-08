@@ -1,6 +1,10 @@
 #include "DarkLandsReadinessComponent.h"
 #include "DarkLandsWeaponComponent.h"
 #include "DarkLandsStaminaComponent.h"
+#include "DarkLandsGaitComponent.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
+#include "GameFramework/PlayerController.h"
 #include "DarkLandsCharacter.h"
 #include "DarkLandsCombatAnimationComponent.h"
 #include "DarkLandsCombatAudioComponent.h"
@@ -38,6 +42,7 @@ ADarkLandsCharacter::ADarkLandsCharacter(const FObjectInitializer& ObjectInitial
     CreateDefaultSubobject<UDarkLandsCombatAudioComponent>(TEXT("CombatAudio"));
 	CreateDefaultSubobject<UDarkLandsDefenseComponent>(TEXT("Defense"));
 	CreateDefaultSubobject<UDarkLandsStaminaComponent>(TEXT("Stamina"));
+	CreateDefaultSubobject<UDarkLandsGaitComponent>(TEXT("Gait"));
 	Health = CreateDefaultSubobject<UDarkLandsHealthComponent>(TEXT("Health"));
 	// Set size for collision capsule
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
@@ -90,6 +95,21 @@ void ADarkLandsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 
 		// Looking
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &ADarkLandsCharacter::Look);
+
+		// Sprint toggle
+		const auto* PC = Cast<APlayerController>(GetController());
+		auto* Subsystem = PC ? ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()) : nullptr;
+		auto* Gait = FindComponentByClass<UDarkLandsGaitComponent>();
+		if (Subsystem && Gait)
+		{
+			SprintAction = NewObject<UInputAction>(this);
+			SprintAction->ValueType = EInputActionValueType::Boolean;
+			GaitMappingContext = NewObject<UInputMappingContext>(this);
+			GaitMappingContext->MapKey(SprintAction, EKeys::LeftShift);
+			GaitMappingContext->MapKey(SprintAction, EKeys::Gamepad_LeftThumbstick);
+			Subsystem->AddMappingContext(GaitMappingContext, 1);
+			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, Gait, &UDarkLandsGaitComponent::ToggleSprint);
+		}
 	}
 	else
 	{
@@ -191,6 +211,7 @@ void ADarkLandsCharacter::ResetPlayer()
 	GetMesh()->SetRelativeTransform(LivingMeshTransform);
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 	Health->ResetHealth();
+	if (auto* Gait=FindComponentByClass<UDarkLandsGaitComponent>()) Gait->ResetGait();
 }
 
 

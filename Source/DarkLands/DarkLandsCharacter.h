@@ -53,6 +53,10 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Input")
 	UInputAction* MouseLookAction;
 
+	/** Runtime Left Shift / left stick click binding for the sprint toggle. */
+	UPROPERTY(Transient) TObjectPtr<UInputAction> SprintAction;
+	UPROPERTY(Transient) TObjectPtr<class UInputMappingContext> GaitMappingContext;
+
 public:
 
 	/** Constructor */
