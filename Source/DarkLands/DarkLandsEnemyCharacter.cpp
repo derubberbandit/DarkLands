@@ -58,6 +58,7 @@ void ADarkLandsEnemyCharacter::BeginPlay()
 {
     Super::BeginPlay();
     SpawnTransform = GetActorTransform();
+    BaseAttackDamage = Melee->AttackDamage;
     LivingMeshTransform = GetMesh()->GetRelativeTransform();
     GetCharacterMovement()->MaxWalkSpeed = MovementSpeed;
     Health->OnDeath.AddDynamic(this, &ADarkLandsEnemyCharacter::HandleDeath);
@@ -123,6 +124,7 @@ void ADarkLandsEnemyCharacter::BeginStrike()
     FaceTarget();
     Melee->DamageTarget = Target.Get();
     Melee->Reach = AttackRange;
+    Melee->AttackDamage = BaseAttackDamage * (bQuickAttack ? QuickDamageMultiplier : 1.f);
     if (Melee->AttackAnimation)
     {
         Melee->AttackPlayRate = FMath::Max(0.01f, Melee->AnimationEndTime - Melee->AnimationStartTime) / FMath::Max(0.05f, ActiveStrikeDuration);
@@ -167,6 +169,50 @@ void ADarkLandsEnemyCharacter::Stagger(float Duration)
     SetState(EDarkLandsEnemyState::Staggered);
 }
 
+void ADarkLandsEnemyCharacter::BeginWindup(bool bQuick)
+{
+    StopNavigation();
+    FaceTarget();
+    bQuickAttack = bQuick;
+    NextAttackTime = GetWorld()->GetTimeSeconds() + FMath::Max(0.f, AttackInterval);
+    SetState(EDarkLandsEnemyState::AttackWindup);
+}
+
+void ADarkLandsEnemyCharacter::ReactToTargetSwing()
+{
+    const auto* TargetMelee = Target.IsValid() ? Target->FindComponentByClass<UDarkLandsMeleeComponent>() : nullptr;
+    if (!TargetMelee || !TargetMelee->IsAttacking()) { bSwingSeen = false; return; }
+    if (bSwingSeen) return;
+    bSwingSeen = true; // One roll per player swing.
+    // A wind-up can be abandoned to defend; a committed strike cannot.
+    if (State != EDarkLandsEnemyState::Pursuing && State != EDarkLandsEnemyState::AttackRecovery && State != EDarkLandsEnemyState::AttackWindup) return;
+    if (FVector::Dist2D(GetActorLocation(), Target->GetActorLocation()) > ReactionRange) return;
+    const float Roll = FMath::FRand();
+    if (Roll < BlockChance)
+    {
+        StopNavigation();
+        FaceTarget();
+        SetState(EDarkLandsEnemyState::Blocking);
+    }
+    else if (Roll < BlockChance + EvadeChance)
+    {
+        StopNavigation();
+        FaceTarget();
+        EvadeSide = FMath::RandRange(-1, 1);
+        const FVector Back = -GetActorForwardVector();
+        EvadeDirection = EvadeSide == 0 ? Back : (GetActorRightVector()*EvadeSide + Back*0.35f).GetSafeNormal2D();
+        SetState(EDarkLandsEnemyState::Evading);
+    }
+}
+
+float ADarkLandsEnemyCharacter::ResolveIncomingHit(float Damage, const FVector& AttackOrigin)
+{
+    if (State != EDarkLandsEnemyState::Blocking) return Damage;
+    const FVector ToAttacker = (AttackOrigin - GetActorLocation()).GetSafeNormal2D();
+    if (FVector::DotProduct(GetActorForwardVector(), ToAttacker) < 0.5f) return Damage; // Guard covers the front 120 degrees.
+    return Damage * (1.f - BlockDamageReduction);
+}
+
 float ADarkLandsEnemyCharacter::GetStaggerRemaining() const { return FMath::Max(0.f, StaggerUntil - GetWorld()->GetTimeSeconds()); }
 
 void ADarkLandsEnemyCharacter::Tick(float DeltaSeconds)
@@ -176,6 +222,7 @@ void ADarkLandsEnemyCharacter::Tick(float DeltaSeconds)
     if (State != EDarkLandsEnemyState::Dead)
     {
         if (State != EDarkLandsEnemyState::Idle && State != EDarkLandsEnemyState::Returning && !IsTargetValid()) BeginReturn();
+        if (Target.IsValid()) ReactToTargetSwing();
         switch (State)
         {
         case EDarkLandsEnemyState::Idle:
@@ -189,18 +236,13 @@ void ADarkLandsEnemyCharacter::Tick(float DeltaSeconds)
             if (FVector::Dist2D(GetActorLocation(), Target->GetActorLocation()) <= AttackRange && HasLineOfSight(Target.Get()))
             {
                 StopNavigation();
-                if (Now >= NextAttackTime)
-                {
-                    FaceTarget();
-                    NextAttackTime = Now + FMath::Max(0.f, AttackInterval);
-                    SetState(EDarkLandsEnemyState::AttackWindup);
-                }
+                if (Now >= NextAttackTime) BeginWindup(FMath::FRand() < QuickAttackChance);
             }
             else NavigateTo(Target->GetActorLocation(), FMath::Max(10.f, AttackRange*0.65f));
             break;
         case EDarkLandsEnemyState::AttackWindup:
             FaceTarget();
-            if (Now - StateStarted >= FMath::Max(0.05f, WindupDuration)) BeginStrike();
+            if (Now - StateStarted >= FMath::Max(0.05f, GetCurrentWindup())) BeginStrike();
             break;
         case EDarkLandsEnemyState::Attacking:
             if (!Melee->IsAttacking()) SetState(EDarkLandsEnemyState::AttackRecovery);
@@ -214,6 +256,27 @@ void ADarkLandsEnemyCharacter::Tick(float DeltaSeconds)
         case EDarkLandsEnemyState::Staggered:
             if (Now >= StaggerUntil) { NextPathTime = 0.f; SetState(EDarkLandsEnemyState::Pursuing); }
             break;
+        case EDarkLandsEnemyState::Blocking:
+            FaceTarget();
+            if (Now - StateStarted >= BlockDuration)
+            {
+                // Guarding a swing opens a quick counter when the player is still close.
+                if (FVector::Dist2D(GetActorLocation(), Target->GetActorLocation()) <= AttackRange) BeginWindup(true);
+                else { NextPathTime = 0.f; SetState(EDarkLandsEnemyState::Pursuing); }
+            }
+            break;
+        case EDarkLandsEnemyState::Evading:
+        {
+            const FVector Step = EvadeDirection * (EvadeDistance / EvadeDuration) * DeltaSeconds;
+            FHitResult Ground;
+            const FVector Probe = GetActorLocation() + Step + EvadeDirection*40.f;
+            FCollisionQueryParams Params(SCENE_QUERY_STAT(EnemyEvade), false, this);
+            if (GetWorld()->LineTraceSingleByChannel(Ground, Probe, Probe - FVector(0,0,180), ECC_Visibility, Params))
+                AddActorWorldOffset(Step, true); // Stop at walls and ledges.
+            FaceTarget();
+            if (Now - StateStarted >= EvadeDuration) { NextPathTime = 0.f; SetState(EDarkLandsEnemyState::Pursuing); }
+            break;
+        }
         case EDarkLandsEnemyState::Returning:
             if (!bReturnToSpawn || FVector::Dist2D(GetActorLocation(), SpawnTransform.GetLocation()) < 50.f)
             { StopNavigation(); SetActorRotation(SpawnTransform.Rotator()); DetectionAllowedTime = Now+0.5f; SetState(EDarkLandsEnemyState::Idle); }
@@ -261,7 +324,12 @@ void ADarkLandsEnemyCharacter::RefreshFeedback()
     switch (State)
     {
     case EDarkLandsEnemyState::Pursuing: Phase=TEXT("PURSUING"); break;
-    case EDarkLandsEnemyState::AttackWindup: Phase=TEXT("WIND-UP — MOVE AWAY"); Color=FColor::Yellow; break;
+    case EDarkLandsEnemyState::AttackWindup:
+        if (bQuickAttack) { Phase=TEXT("QUICK STRIKE!"); Color=FColor::Magenta; }
+        else { Phase=TEXT("WIND-UP — MOVE AWAY"); Color=FColor::Yellow; }
+        break;
+    case EDarkLandsEnemyState::Blocking: Phase=TEXT("BLOCKING"); Color=FColor(120,170,255); break;
+    case EDarkLandsEnemyState::Evading: Phase=TEXT("SIDESTEP"); Color=FColor(120,170,255); break;
     case EDarkLandsEnemyState::Attacking: Phase=TEXT("STRIKE"); Color=FColor::Red; break;
     case EDarkLandsEnemyState::AttackRecovery: Phase=TEXT("RECOVERY"); Color=FColor::Cyan; break;
     case EDarkLandsEnemyState::Returning: Phase=TEXT("RETURNING"); break;
@@ -293,6 +361,8 @@ void ADarkLandsEnemyCharacter::ResetEnemy()
     GetCharacterMovement()->SetMovementMode(MOVE_Walking);
     GetCharacterMovement()->MaxWalkSpeed = MovementSpeed;
     Health->ResetHealth();
+    Melee->AttackDamage = BaseAttackDamage;
+    bQuickAttack = bSwingSeen = false;
     NextPathTime = NextAttackTime = HitFlashUntil = 0.f;
     DetectionAllowedTime = GetWorld()->GetTimeSeconds()+0.5f;
     SetState(EDarkLandsEnemyState::Idle);

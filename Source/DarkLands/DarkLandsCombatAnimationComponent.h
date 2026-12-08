@@ -37,6 +37,7 @@ private:
     UAnimInstance* Anim() const;
     UAnimMontage* Play(UAnimSequence* Sequence, bool bUpper, float Duration, bool bLoop=false, bool bHold=false, float Start=0.f, float End=-1.f, float BlendIn=-1.f);
     void Stop(bool bUpper, float Blend);
+    bool bEnemyGuard = false;
     UFUNCTION() void HealthChanged(float Current, float Delta);
     UPROPERTY(Transient) TObjectPtr<UAnimMontage> UpperMontage;
     UPROPERTY(Transient) TObjectPtr<UAnimMontage> BodyMontage;

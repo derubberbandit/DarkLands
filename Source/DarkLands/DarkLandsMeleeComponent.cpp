@@ -190,6 +190,12 @@ void UDarkLandsMeleeComponent::SweepAt(const FVector& Origin, const FQuat& Rotat
             FinalDamage=Defense->ResolveAttack(this,FinalDamage,Origin,Forward);
             bOrdinaryImpact = Defense->LastResult == EDarkLandsDefenseResult::Hit;
         }
+        else if (auto* GuardingEnemy = Cast<ADarkLandsEnemyCharacter>(Target))
+        {
+            const float Unblocked = FinalDamage;
+            FinalDamage = GuardingEnemy->ResolveIncomingHit(FinalDamage, Origin);
+            bOrdinaryImpact = FinalDamage >= Unblocked; // A blocked hit does not stagger.
+        }
         if (FinalDamage > 0.f) UGameplayStatics::ApplyPointDamage(Target, FinalDamage, Forward, Hit, GetOwner()->GetInstigatorController(), GetOwner(), nullptr);
         if (!bAttacking) return; // No later target or delayed hit from an interrupted attack.
         if (Health->CurrentHealth < Before) ConfirmHit(Target, Before - Health->CurrentHealth, Hit.ImpactPoint, bOrdinaryImpact);
