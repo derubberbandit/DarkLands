@@ -23,7 +23,7 @@ UDarkLandsCombatAnimationComponent::UDarkLandsCombatAnimationComponent()
     auto Load=[](const TCHAR* Name){return LoadObject<UAnimSequence>(nullptr,*(FString(TEXT("/Game/DarkLands/Animations/Combat/"))+Name));};
     Guard=Load(TEXT("Defense/A_Guard"));Parry=Load(TEXT("Defense/A_Parry"));ParrySuccess=Load(TEXT("Defense/A_ParrySuccess"));
     Parried=Load(TEXT("Reactions/A_Parried"));Hit=Load(TEXT("Reactions/A_Hit"));Death=Load(TEXT("Reactions/A_Death"));
-    DodgeForward=Load(TEXT("Defense/A_DodgeForward"));DodgeBackward=Load(TEXT("Defense/A_DodgeBackward"));
+    DodgeForward=Load(TEXT("Defense/A_DodgeRoll"));DodgeBackward=Load(TEXT("Defense/A_DodgeBackward"));
     DodgeLeft=Load(TEXT("Defense/A_DodgeLeft"));DodgeRight=Load(TEXT("Defense/A_DodgeRight"));
 }
 UAnimInstance* UDarkLandsCombatAnimationComponent::Anim() const
