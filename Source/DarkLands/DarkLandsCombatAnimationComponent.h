@@ -46,4 +46,5 @@ private:
     double UpperUntil=0;
     bool bDead=false;
     bool bPlayingReadiness=false;
+    int32 LastReadyState=-1;
 };

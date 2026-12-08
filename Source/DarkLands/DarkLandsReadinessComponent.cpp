@@ -98,6 +98,11 @@ bool UDarkLandsReadinessComponent::RequestContextualGuard()
     bGuardHeld = false;
     return false;
 }
+float UDarkLandsReadinessComponent::GetTransitionProgress() const
+{
+    if (!IsTransitioning()) return 1.f;
+    return FMath::Clamp(static_cast<float>((GetWorld()->GetTimeSeconds()-TransitionStarted)/FMath::Max(.0001f,TransitionDuration)),0.f,1.f);
+}
 void UDarkLandsReadinessComponent::ReleaseGuard()
 {
     bGuardHeld = false;

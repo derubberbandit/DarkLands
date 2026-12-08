@@ -11,7 +11,7 @@
 
 UDarkLandsWeaponComponent::UDarkLandsWeaponComponent()
 {
-    PrimaryComponentTick.bCanEverTick = false;
+    PrimaryComponentTick.bCanEverTick = true;
     PrototypeSword = TSoftObjectPtr<UDarkLandsWeaponDefinition>(FSoftObjectPath(TEXT("/Game/DarkLands/Weapons/DA_PrototypeSword.DA_PrototypeSword")));
 }
 void UDarkLandsWeaponComponent::BeginPlay()
@@ -48,7 +48,11 @@ void UDarkLandsWeaponComponent::CaptureUnarmed()
     bUnarmedPhaseTiming = Melee->bUsePhaseTiming;
     UnarmedStart = Melee->AnimationStartTime; UnarmedEnd = Melee->AnimationEndTime; UnarmedPlayRate = Melee->AttackPlayRate;
     if (auto* Stamina = GetOwner()->FindComponentByClass<UDarkLandsStaminaComponent>()) Unarmed->StaminaCost = Stamina->AttackCost;
-    if (auto* Ready = GetOwner()->FindComponentByClass<UDarkLandsReadinessComponent>()) Unarmed->ReadyPose = Ready->FightingPose;
+    if (auto* Ready = GetOwner()->FindComponentByClass<UDarkLandsReadinessComponent>())
+    {
+        Unarmed->ReadyPose = Ready->FightingPose;
+        Unarmed->DrawDuration = Ready->EntryDuration; Unarmed->SheatheDuration = Ready->ExitDuration;
+    }
     if (auto* Presentation = GetOwner()->FindComponentByClass<UDarkLandsCombatAnimationComponent>())
     {
         Unarmed->Guard = Presentation->Guard; Unarmed->Parry = Presentation->Parry; Unarmed->ParrySuccess = Presentation->ParrySuccess;
@@ -93,7 +97,13 @@ void UDarkLandsWeaponComponent::ApplyWeapon(UDarkLandsWeaponDefinition* Weapon)
     Melee->bUsePhaseTiming = Weapon ? true : bUnarmedPhaseTiming;
     Melee->AnimationStartTime = Weapon ? 0.f : UnarmedStart; Melee->AnimationEndTime = Weapon ? 0.f : UnarmedEnd; Melee->AttackPlayRate = Weapon ? 1.f : UnarmedPlayRate;
     if (auto* Stamina = GetOwner()->FindComponentByClass<UDarkLandsStaminaComponent>()) Stamina->AttackCost = Config->StaminaCost;
-    if (auto* Ready = GetOwner()->FindComponentByClass<UDarkLandsReadinessComponent>()) Ready->FightingPose = Config->ReadyPose;
+    if (auto* Ready = GetOwner()->FindComponentByClass<UDarkLandsReadinessComponent>())
+    {
+        Ready->FightingPose = Config->ReadyPose;
+        Ready->EntryAnimation = Config->DrawAnimation; Ready->ExitAnimation = Config->SheatheAnimation;
+        Ready->EntryDuration = Config->DrawAnimation ? Config->DrawDuration : Unarmed->DrawDuration;
+        Ready->ExitDuration = Config->SheatheAnimation ? Config->SheatheDuration : Unarmed->SheatheDuration;
+    }
     if (auto* Presentation = GetOwner()->FindComponentByClass<UDarkLandsCombatAnimationComponent>())
     {
         auto Pick = [Weapon](UAnimSequence* Override, UAnimSequence* Default) { return Weapon && Override ? Override : Default; };
@@ -116,11 +126,21 @@ void UDarkLandsWeaponComponent::UpdateAttachment()
     auto* Character = Cast<ACharacter>(GetOwner());
     const auto* Ready = GetOwner()->FindComponentByClass<UDarkLandsReadinessComponent>();
     // Draw at entry start; retain the hand attachment during lowering and stow at exploration.
-    const bool bInHand = Ready && (!Ready->bEnabled || Ready->State != EDarkLandsReadinessState::Exploration);
+    bool bInHand = Ready && (!Ready->bEnabled || Ready->State != EDarkLandsReadinessState::Exploration);
+    // With draw/sheathe clips the weapon changes hands mid-transition, when the hand reaches the hip.
+    if (Ready && Ready->bEnabled && Ready->State == EDarkLandsReadinessState::EnteringReadiness && CurrentWeapon->DrawAnimation)
+        bInHand = Ready->GetTransitionProgress() >= CurrentWeapon->DrawGrabFraction;
+    if (Ready && Ready->bEnabled && Ready->State == EDarkLandsReadinessState::LeavingReadiness && CurrentWeapon->SheatheAnimation)
+        bInHand = Ready->GetTransitionProgress() < CurrentWeapon->SheatheReleaseFraction;
     WeaponMesh->AttachToComponent(Character->GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale,
         bInHand ? CurrentWeapon->HandSocket : CurrentWeapon->CarrySocket);
     WeaponMesh->SetRelativeTransform(bInHand ? CurrentWeapon->HandTransform : CurrentWeapon->CarryTransform);
 }
 void UDarkLandsWeaponComponent::ReadinessChanged(EDarkLandsReadinessState Previous, EDarkLandsReadinessState Current) { UpdateAttachment(); }
+void UDarkLandsWeaponComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* TickFunction)
+{
+    Super::TickComponent(DeltaTime, TickType, TickFunction);
+    if (const auto* Ready = GetOwner()->FindComponentByClass<UDarkLandsReadinessComponent>(); Ready && Ready->IsTransitioning()) UpdateAttachment();
+}
 void UDarkLandsWeaponComponent::HandleDeath() { UpdateAttachment(); }
 void UDarkLandsWeaponComponent::HandleReset() { ApplyWeapon(nullptr); }

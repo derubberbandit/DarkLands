@@ -23,6 +23,15 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Attack", meta=(ClampMin="0.01")) float RecoveryDuration = .45f;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Animation") TObjectPtr<UAnimSequence> AttackAnimation;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Animation") TObjectPtr<UAnimSequence> ReadyPose;
+    /** Optional upper-body draw and sheathe, played over the readiness entry and exit. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Sheathe") TObjectPtr<UAnimSequence> DrawAnimation;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Sheathe") TObjectPtr<UAnimSequence> SheatheAnimation;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Sheathe", meta=(ClampMin="0.05")) float DrawDuration = 1.f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Sheathe", meta=(ClampMin="0.05")) float SheatheDuration = 1.1f;
+    /** Fraction of the draw at which the weapon leaves the carry socket for the hand. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Sheathe", meta=(ClampMin="0",ClampMax="1")) float DrawGrabFraction = 0.48f;
+    /** Fraction of the sheathe at which the weapon returns to the carry socket. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Sheathe", meta=(ClampMin="0",ClampMax="1")) float SheatheReleaseFraction = 0.72f;
     /** Optional defense/reaction overrides while this weapon is equipped; empty keeps the character's defaults. */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Animation") TObjectPtr<UAnimSequence> Guard;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Animation") TObjectPtr<UAnimSequence> Parry;

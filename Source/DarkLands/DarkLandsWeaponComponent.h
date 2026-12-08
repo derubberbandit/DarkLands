@@ -22,6 +22,7 @@ public:
     UFUNCTION(BlueprintCallable, Category="Weapon") bool EquipUnarmed();
 protected:
     virtual void BeginPlay() override;
+    virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* TickFunction) override;
 private:
     void CaptureUnarmed();
     void ApplyWeapon(UDarkLandsWeaponDefinition* Weapon);

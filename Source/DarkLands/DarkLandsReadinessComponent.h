@@ -28,6 +28,9 @@ public:
     /** Maximum neutral combat-facing turn rate, degrees/second. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Readiness|Movement", meta=(ClampMin="0")) float TurnRate = 540.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Readiness|Animation") TObjectPtr<UAnimSequence> FightingPose;
+    /** Optional upper-body clips over the entry and exit transitions (weapon draw and sheathe). */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Readiness|Animation") TObjectPtr<UAnimSequence> EntryAnimation;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Readiness|Animation") TObjectPtr<UAnimSequence> ExitAnimation;
     /** Brief blend out of the stance while airborne; transition posture follows Entry/ExitDuration. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Readiness|Animation", meta=(ClampMin="0.01")) float AirborneBlendDuration = .12f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Readiness|Debug") bool bShowDebug = false;
@@ -40,6 +43,8 @@ public:
     UFUNCTION(BlueprintCallable, Category="Readiness") void CancelTransition();
     UFUNCTION(BlueprintPure, Category="Readiness") bool CanUseCombat() const;
     UFUNCTION(BlueprintPure, Category="Readiness") bool IsTransitioning() const;
+    /** 0..1 through the current entry or exit transition; 1 when not transitioning. */
+    UFUNCTION(BlueprintPure, Category="Readiness") float GetTransitionProgress() const;
     UFUNCTION(BlueprintPure, Category="Readiness") bool UsesCombatLocomotion() const;
     UFUNCTION(BlueprintPure, Category="Readiness") float GetMovementMultiplier() const;
     bool RequestContextualAttack();

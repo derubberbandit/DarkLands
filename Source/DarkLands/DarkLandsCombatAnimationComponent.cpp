@@ -142,6 +142,17 @@ void UDarkLandsCombatAnimationComponent::TickComponent(float Delta,ELevelTick Ty
     if(Now>=UpperUntil && bGuard && (!UpperMontage || !Anim()->Montage_IsPlaying(UpperMontage) || UpperMontage->SlotAnimTracks[0].AnimTrack.AnimSegments[0].GetAnimReference()!=Guard))
         Play(Guard,true,0,true);
     const auto* Ready=GetOwner()->FindComponentByClass<UDarkLandsReadinessComponent>();
+    if(Ready && int32(Ready->State)!=LastReadyState)
+    {
+        LastReadyState=int32(Ready->State);
+        // Weapon draw / sheathe over the readiness transition; legs keep their locomotion.
+        UAnimSequence* Clip=Ready->State==EDarkLandsReadinessState::EnteringReadiness?Ready->EntryAnimation.Get():Ready->State==EDarkLandsReadinessState::LeavingReadiness?Ready->ExitAnimation.Get():nullptr;
+        if(Clip)
+        {
+            const float Duration=Ready->State==EDarkLandsReadinessState::EnteringReadiness?Ready->EntryDuration:Ready->ExitDuration;
+            Play(Clip,true,Duration);UpperUntil=Now+Duration;bPlayingReadiness=false;
+        }
+    }
     const auto* Melee=GetOwner()->FindComponentByClass<UDarkLandsMeleeComponent>();
     const auto* Character=Cast<ACharacter>(GetOwner());
     const bool bGrounded=Character && Character->GetCharacterMovement()->IsMovingOnGround();
