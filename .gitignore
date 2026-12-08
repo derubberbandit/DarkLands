@@ -1,0 +1,60 @@
+# Unreal Engine generated folders
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+**/Binaries/
+**/Intermediate/
+Plugins/**/Binaries/
+Plugins/**/Intermediate/
+
+# Visual Studio / IDE
+.vs/
+.vscode/
+.idea/
+*.sln
+*.slnx
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.user
+
+# Build products
+*.pdb
+*.obj
+*.dll
+*.exe
+*.lib
+*.exp
+*.ilk
+
+# Python caches
+__pycache__/
+*.pyc
+
+# OS junk
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Third-party Fab / marketplace packs (re-download from Fab; kept out to stay under GitHub LFS quota)
+Content/Fab/
+Content/Ancient_Ruins/
+Content/Megaplant_Library/
+Content/Advanced_Auto_Material/
+Content/FreeSword_Animation/
+Content/Materials_StoneTiles/
+Content/Essential_Ambience_SK/
+Content/NeonGrid/
+Content/RockyGround/
+Content/PathOfAdventure/
+Content/HumanVocalizations/
+Content/German_Forest/
+Content/GriidArt_Free_Pillar/
+Content/Essential_Foosteps_SK/
+Content/FreeGameSoundsVol1/
+Content/AnimStarterPack/
+Content/RPG_Fantasy_SFX/
+Content/Procedural_Sea_Waves/
