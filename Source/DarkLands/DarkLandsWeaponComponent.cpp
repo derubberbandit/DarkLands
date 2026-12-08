@@ -41,7 +41,7 @@ void UDarkLandsWeaponComponent::CaptureUnarmed()
     auto* Melee = GetOwner()->FindComponentByClass<UDarkLandsMeleeComponent>();
     if (!Melee) return;
     if (!Unarmed) Unarmed = NewObject<UDarkLandsWeaponDefinition>(this);
-    Unarmed->Damage = Melee->AttackDamage; Unarmed->Reach = Melee->Reach;
+    Unarmed->Damage = Melee->AttackDamage; Unarmed->Reach = Melee->Reach; Unarmed->StaggerDuration = Melee->StaggerDuration;
     Unarmed->WindupDuration = Melee->Windup.Duration; Unarmed->ActiveDuration = Melee->Active.Duration; Unarmed->RecoveryDuration = Melee->Recovery.Duration;
     Unarmed->AttackAnimation = Melee->AttackAnimation;
     Unarmed->DamageWindowStart = Melee->DamageWindowStart; Unarmed->DamageWindowEnd = Melee->DamageWindowEnd;
@@ -86,7 +86,7 @@ void UDarkLandsWeaponComponent::ApplyWeapon(UDarkLandsWeaponDefinition* Weapon)
     auto* Melee = GetOwner()->FindComponentByClass<UDarkLandsMeleeComponent>();
     if (!Config || !Melee) return;
     CurrentWeapon = Weapon;
-    Melee->AttackDamage = Config->Damage; Melee->Reach = Config->Reach;
+    Melee->AttackDamage = Config->Damage; Melee->Reach = Config->Reach; Melee->StaggerDuration = Config->StaggerDuration;
     Melee->Windup.Duration = Config->WindupDuration; Melee->Active.Duration = Config->ActiveDuration; Melee->Recovery.Duration = Config->RecoveryDuration;
     Melee->AttackAnimation = Config->AttackAnimation;
     Melee->DamageWindowStart = Config->DamageWindowStart; Melee->DamageWindowEnd = Config->DamageWindowEnd;

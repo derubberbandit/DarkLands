@@ -157,6 +157,18 @@ void ADarkLandsEnemyCharacter::HandleParried()
     SetState(EDarkLandsEnemyState::Parried);
 }
 
+void ADarkLandsEnemyCharacter::Stagger(float Duration)
+{
+    if (!Health->IsAlive() || Duration <= 0.f) return;
+    StopNavigation();
+    Melee->CancelAttack();
+    Melee->DamageTarget.Reset();
+    StaggerUntil = GetWorld()->GetTimeSeconds() + Duration;
+    SetState(EDarkLandsEnemyState::Staggered);
+}
+
+float ADarkLandsEnemyCharacter::GetStaggerRemaining() const { return FMath::Max(0.f, StaggerUntil - GetWorld()->GetTimeSeconds()); }
+
 void ADarkLandsEnemyCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
@@ -198,6 +210,9 @@ void ADarkLandsEnemyCharacter::Tick(float DeltaSeconds)
             break;
         case EDarkLandsEnemyState::Parried:
             if (Melee->GetParryRecoveryRemaining() <= 0.f) { NextPathTime = 0.f; SetState(EDarkLandsEnemyState::Pursuing); }
+            break;
+        case EDarkLandsEnemyState::Staggered:
+            if (Now >= StaggerUntil) { NextPathTime = 0.f; SetState(EDarkLandsEnemyState::Pursuing); }
             break;
         case EDarkLandsEnemyState::Returning:
             if (!bReturnToSpawn || FVector::Dist2D(GetActorLocation(), SpawnTransform.GetLocation()) < 50.f)
@@ -252,6 +267,7 @@ void ADarkLandsEnemyCharacter::RefreshFeedback()
     case EDarkLandsEnemyState::Returning: Phase=TEXT("RETURNING"); break;
     case EDarkLandsEnemyState::Dead: Phase=TEXT("DEFEATED"); Color=FColor::Red; break;
     case EDarkLandsEnemyState::Parried: Phase=TEXT("PARRIED — COUNTER WINDOW"); Color=FColor::Green; break;
+    case EDarkLandsEnemyState::Staggered: Phase=TEXT("STAGGERED"); Color=FColor::Orange; break;
     default:break;
     }
     if (Health->IsAlive() && GetWorld()->GetTimeSeconds() < HitFlashUntil) Color=FColor::Orange;

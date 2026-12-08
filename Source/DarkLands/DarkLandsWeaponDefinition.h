@@ -16,6 +16,8 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Attack", meta=(ClampMin="0")) float Damage = 35.f;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Attack", meta=(ClampMin="10")) float Reach = 200.f;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Attack", meta=(ClampMin="0")) float StaminaCost = 20.f;
+    /** Seconds a landed hit staggers an enemy; zero keeps the ordinary flinch. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Attack", meta=(ClampMin="0")) float StaggerDuration = 0.f;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Attack", meta=(ClampMin="0.01")) float WindupDuration = .35f;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Attack", meta=(ClampMin="0.01")) float ActiveDuration = .20f;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Attack", meta=(ClampMin="0.01")) float RecoveryDuration = .45f;

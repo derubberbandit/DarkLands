@@ -11,7 +11,7 @@ class UTextRenderComponent;
 UENUM(BlueprintType)
 enum class EDarkLandsEnemyState : uint8
 {
-    Idle, Pursuing, AttackWindup, Attacking, AttackRecovery, Returning, Dead, Parried
+    Idle, Pursuing, AttackWindup, Attacking, AttackRecovery, Returning, Dead, Parried, Staggered
 };
 
 /** Small local encounter state machine. Mesh/animation/attack geometry are replaceable. */
@@ -40,6 +40,9 @@ public:
     UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Enemy|AI") FTransform SpawnTransform;
     UFUNCTION(BlueprintCallable, Category="Enemy") void ResetEnemy();
     void HandleParried();
+    /** Interrupts any attack and holds the enemy in place for Duration seconds. */
+    void Stagger(float Duration);
+    float GetStaggerRemaining() const;
 protected:
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
@@ -56,6 +59,7 @@ private:
     void RefreshFeedback();
     UFUNCTION() void HandleDeath();
     UFUNCTION() void HealthChanged(float Current, float Delta);
+    float StaggerUntil = 0.f;
     TWeakObjectPtr<APawn> Target;
     FTransform LivingMeshTransform;
     float StateStarted = 0.f;

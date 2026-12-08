@@ -193,6 +193,8 @@ void UDarkLandsMeleeComponent::SweepAt(const FVector& Origin, const FQuat& Rotat
         if (FinalDamage > 0.f) UGameplayStatics::ApplyPointDamage(Target, FinalDamage, Forward, Hit, GetOwner()->GetInstigatorController(), GetOwner(), nullptr);
         if (!bAttacking) return; // No later target or delayed hit from an interrupted attack.
         if (Health->CurrentHealth < Before) ConfirmHit(Target, Before - Health->CurrentHealth, Hit.ImpactPoint, bOrdinaryImpact);
+        if (bOrdinaryImpact && StaggerDuration > 0.f && Health->CurrentHealth < Before && Health->IsAlive())
+            if (auto* Enemy = Cast<ADarkLandsEnemyCharacter>(Target)) Enemy->Stagger(StaggerDuration);
     }
 #if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
     if (bDrawDebug)

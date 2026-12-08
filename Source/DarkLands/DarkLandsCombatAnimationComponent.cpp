@@ -92,6 +92,8 @@ void UDarkLandsCombatAnimationComponent::EnemyStateChanged(EDarkLandsEnemyState 
     {Stop(true,BlendTime);Play(Enemy->Melee->AttackAnimation,false,Enemy->WindupDuration,false,true,0,Enemy->Melee->AnimationStartTime);}
     else if(State==EDarkLandsEnemyState::AttackRecovery)
         Play(Enemy->Melee->AttackAnimation,false,Enemy->RecoveryDuration,false,false,Enemy->Melee->AnimationEndTime);
+    else if(State==EDarkLandsEnemyState::Staggered)
+    {Stop(true,BlendTime);Play(Hit,false,FMath::Max(.05f,Enemy->GetStaggerRemaining()));}
     else if(State==EDarkLandsEnemyState::Parried)
     {Stop(true,BlendTime);Play(Parried,false,Enemy->Melee->GetParryRecoveryRemaining());}
     else if(State!=EDarkLandsEnemyState::Attacking) Stop(false,BlendTime);
@@ -100,7 +102,7 @@ void UDarkLandsCombatAnimationComponent::HealthChanged(float Current,float Delta
 {
     if(Current<=0 || Delta>=0 || bDead)return;
     if(const auto* Melee=GetOwner()->FindComponentByClass<UDarkLandsMeleeComponent>();Melee && Melee->IsAttacking())return;
-    if(const auto* Enemy=Cast<ADarkLandsEnemyCharacter>(GetOwner());Enemy && (Enemy->State==EDarkLandsEnemyState::AttackWindup || Enemy->State==EDarkLandsEnemyState::Parried))return;
+    if(const auto* Enemy=Cast<ADarkLandsEnemyCharacter>(GetOwner());Enemy && (Enemy->State==EDarkLandsEnemyState::AttackWindup || Enemy->State==EDarkLandsEnemyState::Parried || Enemy->State==EDarkLandsEnemyState::Staggered))return;
     if(const auto* Defense=GetOwner()->FindComponentByClass<UDarkLandsDefenseComponent>();Defense && Defense->State!=EDarkLandsDefenseState::Neutral)return;
     Play(Hit,true,.45f);UpperUntil=GetWorld()->GetTimeSeconds()+.45f;
 }

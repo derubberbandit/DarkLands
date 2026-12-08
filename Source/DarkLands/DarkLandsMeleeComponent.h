@@ -76,6 +76,8 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Combat|Feedback", meta=(ClampMin="0",ClampMax="0.2")) float HitstopDuration = 0.04f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Combat|Debug") bool bShowPhaseDebug = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Combat", meta=(ClampMin="0")) float AttackDamage = 25.f;
+    /** Seconds an enemy is staggered (attack interrupted) by a landed, unblocked hit. Zero keeps the ordinary flinch. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Combat", meta=(ClampMin="0")) float StaggerDuration = 0.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Combat|Defense") bool bBlockable = true;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Combat|Defense") bool bParryable = true;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Combat|Defense") bool bBypassDodgeInvulnerability = false;
