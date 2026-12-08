@@ -49,6 +49,11 @@ void UDarkLandsWeaponComponent::CaptureUnarmed()
     UnarmedStart = Melee->AnimationStartTime; UnarmedEnd = Melee->AnimationEndTime; UnarmedPlayRate = Melee->AttackPlayRate;
     if (auto* Stamina = GetOwner()->FindComponentByClass<UDarkLandsStaminaComponent>()) Unarmed->StaminaCost = Stamina->AttackCost;
     if (auto* Ready = GetOwner()->FindComponentByClass<UDarkLandsReadinessComponent>()) Unarmed->ReadyPose = Ready->FightingPose;
+    if (auto* Presentation = GetOwner()->FindComponentByClass<UDarkLandsCombatAnimationComponent>())
+    {
+        Unarmed->Guard = Presentation->Guard; Unarmed->Parry = Presentation->Parry; Unarmed->ParrySuccess = Presentation->ParrySuccess;
+        Unarmed->Hit = Presentation->Hit; Unarmed->Death = Presentation->Death;
+    }
 }
 bool UDarkLandsWeaponComponent::CanSwitchWeapon() const
 {
@@ -89,6 +94,15 @@ void UDarkLandsWeaponComponent::ApplyWeapon(UDarkLandsWeaponDefinition* Weapon)
     Melee->AnimationStartTime = Weapon ? 0.f : UnarmedStart; Melee->AnimationEndTime = Weapon ? 0.f : UnarmedEnd; Melee->AttackPlayRate = Weapon ? 1.f : UnarmedPlayRate;
     if (auto* Stamina = GetOwner()->FindComponentByClass<UDarkLandsStaminaComponent>()) Stamina->AttackCost = Config->StaminaCost;
     if (auto* Ready = GetOwner()->FindComponentByClass<UDarkLandsReadinessComponent>()) Ready->FightingPose = Config->ReadyPose;
+    if (auto* Presentation = GetOwner()->FindComponentByClass<UDarkLandsCombatAnimationComponent>())
+    {
+        auto Pick = [Weapon](UAnimSequence* Override, UAnimSequence* Default) { return Weapon && Override ? Override : Default; };
+        Presentation->Guard = Pick(Weapon ? Weapon->Guard.Get() : nullptr, Unarmed->Guard);
+        Presentation->Parry = Pick(Weapon ? Weapon->Parry.Get() : nullptr, Unarmed->Parry);
+        Presentation->ParrySuccess = Pick(Weapon ? Weapon->ParrySuccess.Get() : nullptr, Unarmed->ParrySuccess);
+        Presentation->Hit = Pick(Weapon ? Weapon->Hit.Get() : nullptr, Unarmed->Hit);
+        Presentation->Death = Pick(Weapon ? Weapon->Death.Get() : nullptr, Unarmed->Death);
+    }
     WeaponMesh->SetStaticMesh(Weapon ? Weapon->Mesh.Get() : nullptr);
     UpdateAttachment();
 }

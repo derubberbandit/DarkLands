@@ -21,6 +21,12 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Attack", meta=(ClampMin="0.01")) float RecoveryDuration = .45f;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Animation") TObjectPtr<UAnimSequence> AttackAnimation;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Animation") TObjectPtr<UAnimSequence> ReadyPose;
+    /** Optional defense/reaction overrides while this weapon is equipped; empty keeps the character's defaults. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Animation") TObjectPtr<UAnimSequence> Guard;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Animation") TObjectPtr<UAnimSequence> Parry;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Animation") TObjectPtr<UAnimSequence> ParrySuccess;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Animation") TObjectPtr<UAnimSequence> Hit;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Animation") TObjectPtr<UAnimSequence> Death;
     /** Animation seconds; the melee component retimes these segments to the attack phases. */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Animation", meta=(ClampMin="0")) float DamageWindowStart = .32f;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon|Animation", meta=(ClampMin="0")) float DamageWindowEnd = .50f;
