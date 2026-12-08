@@ -26,6 +26,8 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Enemy") TObjectPtr<UTextRenderComponent> DebugText;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Enemy") FString EnemyName = TEXT("WEAK ENEMY");
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Enemy", meta=(ClampMin="1")) float MovementSpeed = 250.f;
+    /** Speed while chasing a detected player (the run clip plays at about 600). */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Enemy", meta=(ClampMin="1")) float ChaseSpeed = 550.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Enemy|AI", meta=(ClampMin="0")) float DetectionRadius = 800.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Enemy|AI", meta=(ClampMin="1")) float MaximumPursuitDistance = 2000.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Enemy|AI") bool bReturnToSpawn = true;

@@ -28,6 +28,9 @@ ADarkLandsEnemyCharacter::ADarkLandsEnemyCharacter()
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->RotationRate = FRotator(0,500,0);
     GetCharacterMovement()->MaxWalkSpeed = MovementSpeed;
+    // Path following must accelerate like player input, or the locomotion graph sees no acceleration and keeps idling.
+    GetCharacterMovement()->GetNavMovementProperties()->bUseAccelerationForPaths = true;
+    GetCharacterMovement()->MaxAcceleration = 1500.f;
     GetMesh()->SetCanEverAffectNavigation(false);
     GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     GetMesh()->SetRelativeLocation(FVector(0,0,-90));
@@ -106,6 +109,7 @@ void ADarkLandsEnemyCharacter::SetState(EDarkLandsEnemyState NewState)
     StateStarted = GetWorld()->GetTimeSeconds();
     if(auto* Presentation=FindComponentByClass<UDarkLandsCombatAnimationComponent>()) Presentation->EnemyStateChanged(State);
     GetCharacterMovement()->bOrientRotationToMovement = State == EDarkLandsEnemyState::Pursuing || State == EDarkLandsEnemyState::Returning;
+    GetCharacterMovement()->MaxWalkSpeed = State == EDarkLandsEnemyState::Pursuing ? ChaseSpeed : MovementSpeed;
     RefreshFeedback();
 }
 
